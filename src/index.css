@@ -39,6 +39,7 @@
   .content-area {
     padding: 0 !important;
     font-size: 12pt !important;
+    zoom: 1 !important;
     box-shadow: none !important;
     border: none !important;
   }
