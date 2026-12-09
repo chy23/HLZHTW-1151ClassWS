@@ -5,6 +5,9 @@ const checkTool = () => document.body.classList.contains('cursor-eraser') || doc
 
 const BlankWord = ({ text, globalShow }) => {
   const [localState, setLocalState] = useState(null);
+  useEffect(() => {
+    setLocalState(null);
+  }, [globalShow]);
   const isVisible = localState !== null ? localState : globalShow;
   
   const toggle = (e) => {
@@ -109,6 +112,9 @@ const parsePractice = (text, globalShow) => {
 
 const QuizBlock = ({ qIdx, q, options, a, showAllAnswers }) => {
   const [localState, setLocalState] = useState(null);
+  useEffect(() => {
+    setLocalState(null);
+  }, [showAllAnswers]);
   const isShow = localState !== null ? localState : showAllAnswers;
   
   const toggle = (e) => {
@@ -154,11 +160,14 @@ const PracticeBlock = ({ index, p, showAllAnswers }) => {
 
 /* ── 造句：整句隱藏，點擊才顯示 ── */
 const SentenceBlock = ({ word, ex, showAllAnswers }) => {
-  const [showLocal, setShowLocal] = useState(false);
-  const isShow = showAllAnswers || showLocal;
+  const [localState, setLocalState] = useState(null);
+  useEffect(() => {
+    setLocalState(null);
+  }, [showAllAnswers]);
+  const isShow = localState !== null ? localState : showAllAnswers;
   const cleanText = ex.replace(/[()]/g, '');
   return (
-    <div className="mb-6 cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setShowLocal(!showLocal); }}>
+    <div className="mb-6 cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setLocalState(!isShow); }}>
       <div className="font-bold text-slate-800 dark:text-slate-200 mb-2 group-hover:text-blue-700 transition-colors" style={{ marginLeft: '2em' }}>
         <span className="bg-slate-200 dark:bg-slate-600 px-2 py-1 rounded mr-2 text-[1.4875rem] no-print">造句</span>{word}：
       </div>
@@ -174,10 +183,13 @@ const SentenceBlock = ({ word, ex, showAllAnswers }) => {
 };
 
 const Task4QA = ({ q, a, showAllAnswers }) => {
-  const [showLocal, setShowLocal] = useState(false);
-  const isShow = showAllAnswers || showLocal;
+  const [localState, setLocalState] = useState(null);
+  useEffect(() => {
+    setLocalState(null);
+  }, [showAllAnswers]);
+  const isShow = localState !== null ? localState : showAllAnswers;
   return (
-    <div className="cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setShowLocal(!showLocal); }}>
+    <div className="cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setLocalState(!isShow); }}>
       <div className="font-bold mb-2 text-slate-800 dark:text-slate-200 group-hover:text-blue-700 transition-colors" style={{ marginLeft: '2em' }}>
         問答題：{q}
       </div>
@@ -192,10 +204,13 @@ const Task4QA = ({ q, a, showAllAnswers }) => {
 };
 
 const Task4MC = ({ q, options, a, showAllAnswers }) => {
-  const [showLocal, setShowLocal] = useState(false);
-  const isShow = showAllAnswers || showLocal;
+  const [localState, setLocalState] = useState(null);
+  useEffect(() => {
+    setLocalState(null);
+  }, [showAllAnswers]);
+  const isShow = localState !== null ? localState : showAllAnswers;
   return (
-    <div className="cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setShowLocal(!showLocal); }}>
+    <div className="cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setLocalState(!isShow); }}>
       <div className="font-bold mb-2 text-slate-800 dark:text-slate-200 group-hover:text-blue-700 transition-colors" style={{ marginLeft: '2em' }}>
         選擇題：{q}
       </div>
