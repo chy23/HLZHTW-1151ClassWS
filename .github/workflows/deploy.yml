@@ -40,13 +40,14 @@ jobs:
             DIR="./final_dist/$BRANCH"
             if [ -d "$DIR" ]; then
               echo "Deploying $BRANCH..."
-              cd "$DIR"
-              git init
-              git config user.name "github-actions[bot]"
-              git config user.email "github-actions[bot]@users.noreply.github.com"
-              git add .
-              git commit -m "Deploy $BRANCH"
-              git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" master:"$BRANCH"
-              cd ../../
+              (
+                cd "$DIR"
+                git init -b "$BRANCH"
+                git config user.name "github-actions[bot]"
+                git config user.email "github-actions[bot]@users.noreply.github.com"
+                git add .
+                git commit -m "Deploy $BRANCH"
+                git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:"$BRANCH"
+              )
             fi
           done

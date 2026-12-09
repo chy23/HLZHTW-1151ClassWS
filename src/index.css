@@ -16,8 +16,18 @@
 
 /* For Handout Viewer */
 .content-area {
-  font-size: 1.5rem;
+  font-size: 2.55rem;
   line-height: 1.8;
+}
+
+.content-area table.text-sm {
+  font-size: 1.4875rem;
+  line-height: 1.6;
+}
+
+.content-area table .text-xs {
+  font-size: 1.275rem;
+  line-height: 1.4;
 }
 
 .print-only {
@@ -42,6 +52,10 @@
     zoom: 1 !important;
     box-shadow: none !important;
     border: none !important;
+  }
+  .content-area table.text-sm,
+  .content-area table .text-xs {
+    font-size: inherit !important;
   }
 }
 

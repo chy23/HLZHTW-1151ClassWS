@@ -17,7 +17,7 @@ const BlankWord = ({ text, globalShow }) => {
     const isCheck = (text !== '　');
     return (
       <span onClick={toggle}
-        className="cursor-pointer inline-block text-center w-6 data-blankword-check select-none" data-text={isCheck ? '✓' : '　'}>
+        className="cursor-pointer inline-block text-center w-10 data-blankword-check select-none" data-text={isCheck ? '✓' : '　'}>
         <span className={isVisible && isCheck ? 'text-red-600 font-bold' : 'text-transparent'}>
           {isCheck ? '✓' : '　'}
         </span>
@@ -160,7 +160,7 @@ const SentenceBlock = ({ word, ex, showAllAnswers }) => {
   return (
     <div className="mb-6 cursor-pointer select-none group" onClick={(e) => { if (checkTool()) return; setShowLocal(!showLocal); }}>
       <div className="font-bold text-slate-800 dark:text-slate-200 mb-2 group-hover:text-blue-700 transition-colors" style={{ marginLeft: '2em' }}>
-        <span className="bg-slate-200 dark:bg-slate-600 px-2 py-1 rounded mr-2 text-sm no-print">造句</span>{word}：
+        <span className="bg-slate-200 dark:bg-slate-600 px-2 py-1 rounded mr-2 text-[1.4875rem] no-print">造句</span>{word}：
       </div>
       <div className="leading-relaxed" style={{ marginLeft: '4em' }}>
         <span
@@ -222,7 +222,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
   const [toolMode, setToolMode] = useState('none');
   const [exportSize, setExportSize] = useState('A4');
   const [exportMargin, setExportMargin] = useState('standard');
-  const [zoomLevel, setZoomLevel] = useState(1.7);
+  const [zoomLevel, setZoomLevel] = useState(1);
   const [isWidescreen, setIsWidescreen] = useState(false);
   
   // 畫布狀態
@@ -495,7 +495,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
         <div
           key={`content-${lesson.id}-${resetKey}`}
           id="printable-area"
-          className={`relative w-full ${isWidescreen ? 'max-w-[1200px]' : 'max-w-[850px]'} bg-white dark:bg-slate-800 p-10 md:p-16 shadow-xl rounded-xl border border-slate-100 dark:border-slate-700 content-area self-start`}
+          className={`relative w-full ${isWidescreen ? 'max-w-[95%]' : 'max-w-[1100px]'} bg-white dark:bg-slate-800 p-10 md:p-16 shadow-xl rounded-xl border border-slate-100 dark:border-slate-700 content-area self-start`}
           style={{ zoom: zoomLevel }}
         >
           {/* 畫布層 (絕對定位覆蓋整個區域) */}
@@ -525,16 +525,16 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
             )}
           </svg>
 
-          <h1 className="font-bold text-center mb-4 text-slate-800 dark:text-slate-200 text-2xl relative z-10">
+          <h1 className="font-bold text-center mb-4 text-slate-800 dark:text-slate-200 text-[2.55rem] leading-snug relative z-10">
             115 六上國語學習講義翰林版 {lesson.lessonNum} {lesson.lessonName} 作者：{lesson.author}
           </h1>
-          <div className="text-center font-bold text-xl mb-12 text-slate-800 dark:text-slate-200">
+          <div className="text-center font-bold text-[2.125rem] mb-12 text-slate-800 dark:text-slate-200">
             班級：_______ 座號：_______ 姓名：_____________
           </div>
 
           {lesson.task1 && lesson.task1.length > 0 && (
             <section className="mb-14">
-              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-xl mb-4">任務一、文意理解，深入認識課文</h2>
+              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-[2.125rem] mb-4">任務一、文意理解，深入認識課文</h2>
               <div className="mb-8 space-y-2">
                 {lesson.task1.map((item, i) => (
                   <div key={i} style={{ marginLeft: `${item.indent * 2}em` }} className={`leading-relaxed ${item.isBox ? 'border-2 border-slate-800 p-4 rounded bg-white dark:bg-slate-800 my-4 font-bold' : ''}`}>
@@ -547,7 +547,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
 
           {lesson.quiz && lesson.quiz.length > 0 && (
             <section className="mb-14">
-              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-xl mb-4 leading-relaxed">
+              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-[2.125rem] mb-4 leading-relaxed">
                 任務二、閱讀測驗，讀完課文之後，你了解課文內容和作者的想法嗎？<br />
                 請依據課文回答下面的問題。（在□裡打「✓」）
               </h2>
@@ -559,7 +559,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
 
           {(lesson.practices || lesson.sentences) && (
             <section className="mb-14">
-              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-xl mb-4">任務三、句型練習</h2>
+              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-[2.125rem] mb-4">任務三、句型練習</h2>
               {lesson.practices && (
                 <div className="space-y-8 mt-6">
                   {lesson.practices.map((p, i) => <PracticeBlock key={i} index={i} p={p} showAllAnswers={showAllAnswers} />)}
@@ -575,7 +575,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
 
           {lesson.task4 && (
             <section className="mb-10">
-              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-xl mb-4">挑戰任務、寫作引導，本課文本要點</h2>
+              <h2 className="font-bold text-slate-800 dark:text-slate-200 text-[2.125rem] mb-4">挑戰任務、寫作引導，本課文本要點</h2>
               <div className="mt-6">
                 <div className="mb-4 font-bold text-slate-800 dark:text-slate-200" style={{ marginLeft: '2em' }}>
                   寫作主題：<span className="font-normal">{lesson.task4.theme}</span>
