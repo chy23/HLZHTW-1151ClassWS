@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PenTool, Eraser, Trash2, Menu, Moon, Sun, Brush, Type, Eye, EyeOff, ZoomIn, ZoomOut } from 'lucide-react';
 
-const checkTool = () => document.body.classList.contains('cursor-eraser') || document.body.classList.contains('cursor-pen');
+const checkTool = () =>
+  document.body.classList.contains('cursor-eraser') ||
+  document.body.classList.contains('cursor-pen') ||
+  document.body.classList.contains('cursor-draw');
 
 const BlankWord = ({ text, globalShow }) => {
   const [localState, setLocalState] = useState(null);
@@ -247,6 +250,8 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
   useEffect(() => {
     setShowAllAnswers(false);
     setResetKey(k => k + 1);
+    setPaths([]);
+    setCurrentPath(null);
   }, [lesson?.id]);
 
   const toggleShowAll = () => {
@@ -260,28 +265,75 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
     return bg === 'rgb(254,240,138)' || bg === '#fef08a' || bg === 'yellow' || bg === 'rgb(255,255,0)';
   };
 
+  const unwrapHighlight = (el) => {
+    const parent = el.parentNode;
+    if (!parent) return;
+    while (el.firstChild) {
+      parent.insertBefore(el.firstChild, el);
+    }
+    parent.removeChild(el);
+    parent.normalize();
+  };
+
+  const highlightRange = (range, container) => {
+    const targets = [];
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || !node.nodeValue.length) continue;
+      if (node.parentElement?.closest('.hl-mark')) continue;
+      if (!range.intersectsNode(node)) continue;
+      const start = node === range.startContainer ? range.startOffset : 0;
+      const end = node === range.endContainer ? range.endOffset : node.nodeValue.length;
+      if (end <= start) continue;
+      targets.push({ node, start, end });
+    }
+    targets.forEach(({ node: textNode, start, end }) => {
+      let target = textNode;
+      if (end < target.nodeValue.length) target.splitText(end);
+      if (start > 0) target = target.splitText(start);
+      if (!target.nodeValue.trim()) return;
+      const mark = document.createElement('mark');
+      mark.className = 'hl-mark';
+      mark.style.backgroundColor = '#fef08a';
+      mark.style.color = '#1e293b';
+      mark.style.borderRadius = '2px';
+      mark.style.padding = '0 1px';
+      target.parentNode.insertBefore(mark, target);
+      mark.appendChild(target);
+    });
+  };
+
   useEffect(() => {
     const handleMouseUp = () => {
+      if (toolMode !== 'pen' && toolMode !== 'eraser') return;
       const selection = window.getSelection();
-      if (!selection.isCollapsed && selection.rangeCount > 0) {
-        if (toolMode === 'pen') {
-          document.designMode = "on";
-          document.execCommand("HiliteColor", false, "#fef08a");
-          document.execCommand("backColor", false, "#fef08a");
-          document.designMode = "off";
-          selection.removeAllRanges();
-        } else if (toolMode === 'eraser') {
-          document.designMode = "on";
-          // Use transparent background to "erase" the specific selection
-          document.execCommand("HiliteColor", false, "transparent");
-          document.execCommand("backColor", false, "transparent");
-          document.designMode = "off";
-          selection.removeAllRanges();
-        }
+      if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+      const printableArea = document.getElementById('printable-area');
+      if (!printableArea) return;
+      const range = selection.getRangeAt(0);
+      if (!printableArea.contains(range.commonAncestorContainer)) return;
+
+      if (toolMode === 'pen') {
+        highlightRange(range, printableArea);
+        selection.removeAllRanges();
+      } else if (toolMode === 'eraser') {
+        Array.from(printableArea.querySelectorAll('.hl-mark')).forEach(mark => {
+          if (range.intersectsNode(mark)) unwrapHighlight(mark);
+        });
+        printableArea.querySelectorAll('*').forEach(el => {
+          if (range.intersectsNode(el) && isHighlightNode(el)) el.style.backgroundColor = '';
+        });
+        selection.removeAllRanges();
       }
     };
     const handleClick = (e) => {
       if (toolMode === 'eraser') {
+        const mark = e.target.closest?.('.hl-mark');
+        if (mark) {
+          unwrapHighlight(mark);
+          return;
+        }
         let target = e.target;
         while (target && target !== document.body) {
           if (isHighlightNode(target)) { target.style.backgroundColor = ''; break; }
@@ -295,54 +347,53 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
   }, [toolMode]);
 
   useEffect(() => {
-    document.body.className = `font-sans antialiased bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 ${toolMode === 'pen' ? 'cursor-pen' : toolMode === 'eraser' ? 'cursor-eraser' : ''}`;
+    document.body.className = `font-sans antialiased bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 ${toolMode === 'draw' ? 'cursor-draw' : toolMode === 'pen' ? 'cursor-pen' : toolMode === 'eraser' ? 'cursor-eraser' : ''}`;
   }, [toolMode]);
 
   // 畫布事件處理
   const [isDrawing, setIsDrawing] = useState(false);
   const handlePointerDown = (e) => {
     if (toolMode === 'draw') {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
       const rect = e.currentTarget.getBoundingClientRect();
       const x = (e.clientX - rect.left) / zoomLevel;
       const y = (e.clientY - rect.top) / zoomLevel;
       setCurrentPath(`M ${x} ${y}`);
       setIsDrawing(true);
-    } else if (toolMode === 'eraser') {
-      setIsDrawing(true);
     }
   };
 
   const handlePointerMove = (e) => {
-    if (toolMode === 'draw' && currentPath && isDrawing) {
+    if (toolMode === 'draw' && isDrawing) {
+      e.preventDefault();
       const rect = e.currentTarget.getBoundingClientRect();
       const x = (e.clientX - rect.left) / zoomLevel;
       const y = (e.clientY - rect.top) / zoomLevel;
-      setCurrentPath(prev => `${prev} L ${x} ${y}`);
+      setCurrentPath(prev => (prev ? `${prev} L ${x} ${y}` : `M ${x} ${y}`));
     }
   };
 
   const handlePointerUp = () => {
-    setIsDrawing(false);
     if (toolMode === 'draw' && currentPath) {
-      setPaths(prev => [...prev, currentPath]);
+      const finalPath = currentPath.includes(' L ') ? currentPath : `${currentPath} l 0.5 0.5`;
+      setPaths(prev => [...prev, finalPath]);
       setCurrentPath(null);
     }
+    setIsDrawing(false);
   };
 
   const handleErasePath = (index) => {
-    if (toolMode === 'eraser' && isDrawing) {
-      setPaths(prev => prev.filter((_, i) => i !== index));
-    }
-  };
-  const handleClickPath = (index) => {
-    if (toolMode === 'eraser') {
-      setPaths(prev => prev.filter((_, i) => i !== index));
-    }
+    setPaths(prev => prev.filter((_, i) => i !== index));
   };
 
   const clearAllHighlight = () => {
     setPaths([]);
-    document.getElementById('printable-area')?.querySelectorAll('*').forEach(el => {
+    setCurrentPath(null);
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea) return;
+    Array.from(printableArea.querySelectorAll('.hl-mark')).forEach(unwrapHighlight);
+    printableArea.querySelectorAll('*').forEach(el => {
       if (isHighlightNode(el)) el.style.backgroundColor = '';
     });
   };
@@ -350,6 +401,7 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
   const exportToWord = (mode, showWatermark = true) => {
     const clone = document.getElementById('printable-area').cloneNode(true);
     clone.querySelectorAll('.no-print').forEach(el => el.remove());
+    Array.from(clone.querySelectorAll('.hl-mark')).forEach(unwrapHighlight);
 
     if (mode === 'student') {
       clone.querySelectorAll('.data-blankword').forEach(el => {
@@ -510,33 +562,63 @@ export default function HandoutViewer({ lesson, isSidebarOpen, setIsSidebarOpen,
         <div
           key={`content-${lesson.id}-${resetKey}`}
           id="printable-area"
-          className={`relative w-full ${isWidescreen ? 'max-w-[95%]' : 'max-w-[1100px]'} bg-white dark:bg-slate-800 p-10 md:p-16 shadow-xl rounded-xl border border-slate-100 dark:border-slate-700 content-area self-start`}
+          className={`relative w-full ${isWidescreen ? 'max-w-[95%]' : 'max-w-[1100px]'} bg-white dark:bg-slate-800 p-10 md:p-16 shadow-xl rounded-xl border border-slate-100 dark:border-slate-700 content-area self-start ${toolMode === 'draw' ? 'select-none' : ''}`}
           style={{ zoom: zoomLevel }}
         >
           {/* 畫布層 (絕對定位覆蓋整個區域) */}
-          <svg 
-            className={`absolute inset-0 w-full h-full z-30 pointer-events-${(toolMode === 'draw' || toolMode === 'eraser') ? 'auto' : 'none'} no-print`}
+          <svg
+            className="absolute inset-0 w-full h-full z-30 no-print"
+            style={{
+              pointerEvents: toolMode === 'draw' ? 'auto' : 'none',
+              touchAction: toolMode === 'draw' ? 'none' : 'auto',
+              cursor: toolMode === 'draw' ? 'crosshair' : 'default',
+            }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
+            onPointerCancel={handlePointerUp}
           >
             {paths.map((p, i) => (
-              <path 
-                key={i} 
-                d={p} 
-                stroke="red" 
-                strokeWidth="4" 
-                fill="none" 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                onPointerOver={() => handleErasePath(i)}
-                onPointerDown={() => handleClickPath(i)}
-                style={{ cursor: toolMode === 'eraser' ? 'cell' : 'crosshair' }}
-              />
+              <g key={i}>
+                <path
+                  d={p}
+                  stroke="#ef4444"
+                  strokeWidth="4"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ pointerEvents: 'none' }}
+                />
+                {toolMode === 'eraser' && (
+                  <path
+                    d={p}
+                    stroke="transparent"
+                    strokeWidth="22"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ pointerEvents: 'stroke', cursor: 'cell' }}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      handleErasePath(i);
+                    }}
+                    onPointerEnter={(e) => {
+                      if (e.buttons === 1) handleErasePath(i);
+                    }}
+                  />
+                )}
+              </g>
             ))}
             {currentPath && (
-              <path d={currentPath} stroke="red" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d={currentPath}
+                stroke="#ef4444"
+                strokeWidth="4"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ pointerEvents: 'none' }}
+              />
             )}
           </svg>
 
